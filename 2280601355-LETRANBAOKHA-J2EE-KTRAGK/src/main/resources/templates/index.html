@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Hệ Thống Đăng Ký Học Phần</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .course-card { transition: transform 0.2s; border: none; }
+        .course-card:hover { transform: translateY(-5px); }
+        .card-img-top { height: 180px; object-fit: cover; border-radius: 10px 10px 0 0; }
+    </style>
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="/">COURSE SYSTEM</a>
+        <div class="collapse navbar-collapse">
+            <form class="d-flex ms-auto" th:action="@{/search}" method="get">
+                <input class="form-control me-2" type="search" name="keyword" placeholder="Tìm môn học...">
+                <button class="btn btn-outline-light" type="submit">Tìm</button>
+            </form>
+            <ul class="navbar-nav ms-3">
+                <li class="nav-item" sec:authorize="hasAuthority('STUDENT')">
+                    <a class="nav-link text-info fw-bold" href="/my-courses">Môn học của tôi</a>
+                </li>
+
+                <li class="nav-item" sec:authorize="isAnonymous()"><a class="nav-link" href="/login">Đăng nhập</a></li>
+                <li class="nav-item" sec:authorize="isAuthenticated()">
+                    <span class="nav-link text-info">Chào, <span sec:authentication="name"></span></span>
+                </li>
+                <li class="nav-item" sec:authorize="isAuthenticated()">
+                    <a class="nav-link text-danger" href="/logout">Thoát</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <div th:if="${message}" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+        <strong th:text="${message}"></strong>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold">DANH SÁCH HỌC PHẦN</h2>
+        <a sec:authorize="hasAuthority('ADMIN')" href="/admin/courses/add" class="btn btn-primary shadow-sm">+ Thêm môn học mới</a>
+    </div>
+
+    <div class="row">
+        <div class="col-md-4 mb-4" th:each="course : ${courses}">
+            <div class="card h-100 shadow-sm course-card">
+                <img th:src="${course.image}" class="card-img-top" alt="Course Image">
+                <div class="card-body">
+                    <h5 class="card-title text-primary fw-bold" th:text="${course.name}"></h5>
+                    <p class="mb-1 text-muted">GV: <span th:text="${course.lecturer}"></span></p>
+                    <span class="badge bg-secondary" th:text="${course.credits} + ' tín chỉ'"></span>
+                </div>
+
+                <div class="card-footer bg-white border-0 pb-3">
+                    <div class="d-grid gap-2">
+
+                        <div sec:authorize="hasAuthority('STUDENT')">
+                            <button th:if="${enrolledCourseIds != null and enrolledCourseIds.contains(course.id)}"
+                                    class="btn btn-secondary w-100 fw-bold" disabled>
+                                ✓ Đã đăng ký học phần
+                            </button>
+
+                            <form th:unless="${enrolledCourseIds != null and enrolledCourseIds.contains(course.id)}"
+                                  th:action="@{/enroll/{id}(id=${course.id})}" method="post">
+                                <button type="submit" class="btn btn-success w-100 fw-bold">Đăng ký học (Enroll)</button>
+                            </form>
+                        </div>
+
+                        <div sec:authorize="hasAuthority('ADMIN')" class="d-flex gap-2">
+                            <a th:href="@{/admin/courses/edit/{id}(id=${course.id})}"
+                               class="btn btn-warning btn-sm flex-fill rounded-pill fw-bold">Sửa</a>
+                            <a th:href="@{/admin/courses/delete/{id}(id=${course.id})}"
+                               class="btn btn-danger btn-sm flex-fill rounded-pill fw-bold"
+                               onclick="return confirm('Kha có chắc chắn muốn xóa không?')">Xóa</a>
+                        </div>
+
+                        <a sec:authorize="isAnonymous()" href="/login" class="btn btn-outline-primary fw-bold">Đăng nhập để đăng ký</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
